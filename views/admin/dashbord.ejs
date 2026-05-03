@@ -1,0 +1,572 @@
+<%- include("Navbar.ejs") %>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Nexus Dashboard | Modern Analytics Hub</title>
+    <!-- Google Fonts + Font Awesome 6 (Free) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Chart.js CDN for beautiful charts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(145deg, #eef2f9 0%, #e2e8f0 100%);
+            font-family: 'Inter', sans-serif;
+            padding: 28px 32px;
+            color: #1e293b;
+        }
+
+        /* dashboard container */
+        .dashboard {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        /* Header area */
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 32px;
+        }
+        .title-section h1 {
+            font-size: 1.9rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #1e2b3c, #0f2b3d);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            letter-spacing: -0.3px;
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .title-section h1 i {
+            background: linear-gradient(145deg, #2c3e50, #1e2a36);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            font-size: 2rem;
+        }
+        .badge-date {
+            background: white;
+            padding: 8px 18px;
+            border-radius: 100px;
+            font-weight: 500;
+            font-size: 0.85rem;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+            backdrop-filter: blur(2px);
+            border: 1px solid rgba(255,255,255,0.6);
+            color: #2c3e50;
+        }
+        .badge-date i {
+            margin-right: 8px;
+            color: #3b82f6;
+        }
+
+        /* KPI Cards Grid */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 22px;
+            margin-bottom: 32px;
+        }
+        .kpi-card {
+            background: rgba(255,255,255,0.85);
+            backdrop-filter: blur(4px);
+            border-radius: 28px;
+            padding: 1.5rem 1.2rem;
+            box-shadow: 0 10px 20px -5px rgba(0,0,0,0.05), 0 0 0 1px rgba(0,0,0,0.01);
+            transition: all 0.25s ease;
+            border: 1px solid rgba(255,255,255,0.7);
+        }
+        .kpi-card:hover {
+            transform: translateY(-3px);
+            background: white;
+            box-shadow: 0 20px 30px -12px rgba(0,0,0,0.1);
+        }
+        .kpi-title {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            color: #5b6e8c;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .kpi-value {
+            font-size: 2.7rem;
+            font-weight: 800;
+            color: #0f172a;
+            line-height: 1.2;
+            margin-bottom: 8px;
+        }
+        .trend {
+            font-size: 0.75rem;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: #eef2ff;
+            padding: 4px 10px;
+            border-radius: 40px;
+        }
+        .trend.up { color: #10b981; background: #e3f9ed; }
+        .trend.down { color: #ef4444; background: #fee9e6; }
+
+        /* charts + tables layout */
+        .insight-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 28px;
+            margin-bottom: 32px;
+        }
+        .chart-card {
+            background: white;
+            border-radius: 28px;
+            padding: 1.2rem 1.2rem 0.8rem 1.2rem;
+            box-shadow: 0 12px 28px -12px rgba(0,0,0,0.08);
+            transition: all 0.2s;
+            border: 1px solid #eef2ff;
+        }
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+            padding-bottom: 0.2rem;
+            border-bottom: 2px solid #f1f5f9;
+        }
+        .card-header h3 {
+            font-weight: 600;
+            font-size: 1.2rem;
+            color: #1e293b;
+        }
+        canvas {
+            max-height: 280px;
+            width: 100%;
+        }
+
+        /* session table (main interactive part) */
+        .session-section {
+            background: white;
+            border-radius: 28px;
+            padding: 1.5rem;
+            box-shadow: 0 12px 28px -12px rgba(0,0,0,0.08);
+            margin-bottom: 20px;
+        }
+        .session-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 1.5rem;
+        }
+        .session-header h2 {
+            font-size: 1.4rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .refresh-btn {
+            background: #1e293b;
+            border: none;
+            color: white;
+            padding: 8px 18px;
+            border-radius: 50px;
+            font-weight: 500;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .refresh-btn:hover {
+            background: #0f172a;
+            transform: scale(0.96);
+        }
+        .table-wrapper {
+            overflow-x: auto;
+            border-radius: 20px;
+        }
+        .session-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+        .session-table th {
+            text-align: left;
+            padding: 14px 12px;
+            background-color: #f8fafc;
+            color: #334155;
+            font-weight: 600;
+        }
+        .session-table td {
+            padding: 14px 12px;
+            border-bottom: 1px solid #eef2ff;
+            font-weight: 500;
+            color: #1f2a44;
+        }
+        .session-table tr:hover td {
+            background-color: #fafcff;
+        }
+        .status-badge {
+            background: #e2fbe9;
+            color: #15803d;
+            padding: 4px 12px;
+            border-radius: 60px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            display: inline-block;
+        }
+        .status-badge.expired {
+            background: #ffe4e2;
+            color: #b91c1c;
+        }
+        .status-badge.active {
+            background: #deedff;
+            color: #1e40af;
+        }
+
+        /* footer / extra metrics */
+        .extra-meta {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 20px;
+            gap: 24px;
+            font-size: 0.75rem;
+            color: #5b6e8c;
+        }
+
+        @media (max-width: 800px) {
+            body { padding: 16px; }
+            .insight-row { grid-template-columns: 1fr; gap: 20px; }
+            .kpi-value { font-size: 2rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="dashboard">
+    <!-- HEADER SECTION -->
+    <div class="dashboard-header">
+        <div class="title-section">
+            <h1><i class="fas fa-chalkboard-user"></i> Nexus Analytics · Live Session Hub</h1>
+        </div>
+        <div class="badge-date">
+            <i class="fas fa-calendar-alt"></i> 
+            <span id="liveDate"></span> &nbsp;|&nbsp; <i class="fas fa-sync-alt"></i> Real-time
+        </div>
+    </div>
+
+    <!-- KPI CARDS (dynamic via JS) -->
+    <div class="kpi-grid" id="kpiContainer">
+        <div class="kpi-card"><div class="kpi-title"><i class="fas fa-users"></i> Total Sessions</div><div class="kpi-value" id="totalSessions">--</div><span id="trendTotal" class="trend up"><i class="fas fa-arrow-up"></i> +12%</span></div>
+        <div class="kpi-card"><div class="kpi-title"><i class="fas fa-user-check"></i> Active Now</div><div class="kpi-value" id="activeSessions">--</div><span class="trend up"><i class="fas fa-chart-line"></i> High engagement</span></div>
+        <div class="kpi-card"><div class="kpi-title"><i class="fas fa-clock"></i> Avg. Duration (min)</div><div class="kpi-value" id="avgDuration">--</div><span class="trend up"><i class="fas fa-hourglass-half"></i> +3.2 min</span></div>
+        <div class="kpi-card"><div class="kpi-title"><i class="fas fa-chart-simple"></i> Completion Rate</div><div class="kpi-value" id="completionRate">--<span style="font-size:1.2rem;">%</span></div><span class="trend up"><i class="fas fa-thumbs-up"></i> +5% vs last week</span></div>
+    </div>
+
+    <!-- ROW: 2 CHARTS -->
+    <div class="insight-row">
+        <div class="chart-card">
+            <div class="card-header"><h3><i class="fas fa-chart-line" style="margin-right: 8px;"></i> Weekly Sessions</h3><i class="fas fa-calendar-week" style="color:#6c8db0;"></i></div>
+            <canvas id="weeklyChart" width="400" height="220" style="max-height: 260px;"></canvas>
+        </div>
+        <div class="chart-card">
+            <div class="card-header"><h3><i class="fas fa-chart-pie"></i> Session Status (Live / Expired)</h3><i class="fas fa-chart-simple"></i></div>
+            <canvas id="statusPieChart" width="400" height="220" style="max-height: 260px;"></canvas>
+        </div>
+    </div>
+
+    <!-- MAIN SESSION TABLE (dynamic dashboard core) -->
+    <div class="session-section">
+        <div class="session-header">
+            <h2><i class="fas fa-table-list"></i> Live Session Logs</h2>
+            <button class="refresh-btn" id="refreshSessionBtn"><i class="fas fa-arrows-rotate"></i> Sync data</button>
+        </div>
+        <div class="table-wrapper">
+            <table class="session-table" id="sessionTable">
+                <thead>
+                    <tr><th>Session ID</th><th>User</th><th>Device / OS</th><th>Started</th><th>Duration (min)</th><th>Status</th></tr>
+                </thead>
+                <tbody id="sessionTableBody">
+                    <!-- dynamic rows -->
+                    <tr><td colspan="6" style="text-align:center;">Loading sessions...</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="extra-meta">
+            <span><i class="fas fa-database"></i> Auto-refresh every 30s | Real-time metrics</span>
+            <span><i class="fas fa-chart-line"></i> Last updated: <span id="lastUpdateTime">--:--:--</span></span>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ----------------------------------------------
+    // MOCK SESSION DATA GENERATOR (dynamic & realistic)
+    // ----------------------------------------------
+    const possibleUsers = ["Alex Morgan", "Jamie Lin", "Taylor Swift (session)", "Jordan Lee", "Casey Kim", "Riley Wang", "Sam Johnson", "Morgan Freeman (test)", "Chris Evans", "Nina Dobrev"];
+    const devices = ["Windows / Chrome", "macOS / Safari", "iOS / Safari", "Android / Chrome", "Linux / Firefox", "iPadOS / Edge"];
+    const statuses = ["active", "expired", "active", "active", "expired", "active"]; // weight active more
+    
+    function randomInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+    
+    function randomDuration() {
+        return randomInt(2, 58); // minutes duration for session
+    }
+    
+    function randomDateRecent() {
+        // random date within last 3 days, time included but we show only time for started column
+        const now = new Date();
+        const pastHours = randomInt(1, 72);
+        const d = new Date(now.getTime() - pastHours * 60 * 60 * 1000);
+        return d;
+    }
+    
+    function formatDateHour(date) {
+        return date.toLocaleTimeString([], { hour: '2-digit', minute:'2-digit', hour12: false }) + " · " + date.toLocaleDateString([], { month:'short', day:'numeric' });
+    }
+    
+    // generate random session list (length between 8 and 15)
+    function generateSessions() {
+        const count = randomInt(8, 14);
+        const sessions = [];
+        for (let i = 0; i < count; i++) {
+            const user = possibleUsers[Math.floor(Math.random() * possibleUsers.length)];
+            const device = devices[Math.floor(Math.random() * devices.length)];
+            const startTime = randomDateRecent();
+            const durationMin = randomDuration();
+            // status: if start time older than 1 hour and current duration passed? but we map based on 'active' probability plus session activity: if startTime + duration > now? Better: active if within last 30min or based on rule
+            const nowTime = new Date();
+            const endTimeCandidate = new Date(startTime.getTime() + durationMin * 60000);
+            const isActiveNow = endTimeCandidate > nowTime;
+            // final status: active if session not ended yet + random factor (some may be expired already)
+            let finalStatus = isActiveNow ? "active" : "expired";
+            // slight random override for realism: some "active" even if far? no, we keep consistent
+            // BUT to make dashboard lively we add 20% chance some recent sessions still active even if slightly beyond? better maintain logic
+            if (!isActiveNow && durationMin > 5 && randomInt(1,100) < 15) finalStatus = "active"; // a bit fuzzy edge for realism
+            if (isActiveNow && randomInt(1,100) < 5) finalStatus = "expired";
+            sessions.push({
+                id: `SES-${1000 + i}${String.fromCharCode(65 + Math.floor(Math.random()*26))}`,
+                user: user,
+                device: device,
+                start: startTime,
+                duration: durationMin,
+                status: finalStatus,
+                endTime: endTimeCandidate
+            });
+        }
+        // sort by start time descending (most recent first)
+        sessions.sort((a,b) => b.start - a.start);
+        return sessions;
+    }
+    
+    // Global state
+    let currentSessions = [];
+    let weeklyChart, pieChart;
+    
+    // Helper: compute KPIs from sessions
+    function computeKPIs(sessions) {
+        const total = sessions.length;
+        const activeCount = sessions.filter(s => s.status === "active").length;
+        const avgDur = sessions.reduce((acc, s) => acc + s.duration, 0) / total;
+        // completion rate: % of sessions with status "expired" that completed? define as expired vs total? we define completion as "ended naturally" but for purpose: % of sessions that are not active? just for creativity
+        // better: completion Rate = (expired sessions / total) * 100 but active means ongoing -> Completion shows % done. Let's define: completion = number of expired sessions / total * 100
+        const completedCount = sessions.filter(s => s.status === "expired").length;
+        const completion = total === 0 ? 0 : (completedCount / total) * 100;
+        return { total, activeCount, avgDuration: avgDur.toFixed(1), completionRate: Math.round(completion) };
+    }
+    
+    // Update KPI cards & tables & chart data (weekly stats & pie)
+    function updateDashboard() {
+        // Re-generate fresh sessions every refresh? Actually, we want consistent with ability to refresh,
+        // But we also want user triggered refresh to get new live data => behave like new data
+        // However we also need to preserve chart consistency
+        // For new manual refresh, we regenerate sessions
+        if (currentSessions.length === 0) {
+            currentSessions = generateSessions();
+        }
+        const kpis = computeKPIs(currentSessions);
+        document.getElementById("totalSessions").innerText = kpis.total;
+        document.getElementById("activeSessions").innerText = kpis.activeCount;
+        document.getElementById("avgDuration").innerText = kpis.avgDuration;
+        document.getElementById("completionRate").innerHTML = kpis.completionRate + '<span style="font-size:1.2rem;">%</span>';
+        
+        // Update session table body
+        const tbody = document.getElementById("sessionTableBody");
+        tbody.innerHTML = "";
+        currentSessions.forEach(sess => {
+            const row = tbody.insertRow();
+            row.insertCell(0).innerText = sess.id;
+            row.insertCell(1).innerText = sess.user;
+            row.insertCell(2).innerText = sess.device;
+            row.insertCell(3).innerText = formatDateHour(sess.start);
+            row.insertCell(4).innerText = sess.duration;
+            const statusCell = row.insertCell(5);
+            const span = document.createElement("span");
+            span.classList.add("status-badge");
+            if (sess.status === "active") {
+                span.classList.add("active");
+                span.innerHTML = '<i class="fas fa-circle" style="font-size: 0.5rem; margin-right: 5px;"></i> Active';
+            } else {
+                span.classList.add("expired");
+                span.innerHTML = '<i class="fas fa-check-circle"></i> Completed';
+            }
+            statusCell.appendChild(span);
+        });
+        
+        // Update weekly chart data based on sessions per weekday
+        const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+        const sessionsPerDay = [0,0,0,0,0,0,0];
+        currentSessions.forEach(sess => {
+            let dayIndex = sess.start.getDay(); // 0 = sun ... we shift to Mon first? make intuitive: 0 sun -> index 6, 1 mon->0 etc
+            let adjusted = (dayIndex + 6) % 7;  // monday becomes 0, sunday becomes 6
+            sessionsPerDay[adjusted] += 1;
+        });
+        if (weeklyChart) {
+            weeklyChart.data.datasets[0].data = sessionsPerDay;
+            weeklyChart.update();
+        }
+        
+        // Update pie chart (active vs expired counts)
+        const activeTotal = currentSessions.filter(s => s.status === "active").length;
+        const expiredTotal = currentSessions.filter(s => s.status === "expired").length;
+        if (pieChart) {
+            pieChart.data.datasets[0].data = [activeTotal, expiredTotal];
+            pieChart.update();
+        }
+        
+        // set last update time
+        const nowStr = new Date().toLocaleTimeString();
+        document.getElementById("lastUpdateTime").innerText = nowStr;
+    }
+    
+    // Full refresh action with new session dataset (simulate new incoming data)
+    function fullDataRefresh() {
+        currentSessions = generateSessions();
+        updateDashboard();
+        const toastMsg = document.createElement("div");
+        toastMsg.innerText = "✅ Dashboard synced · New session data loaded";
+        toastMsg.style.position = "fixed";
+        toastMsg.style.bottom = "20px";
+        toastMsg.style.right = "20px";
+        toastMsg.style.background = "#1e293b";
+        toastMsg.style.color = "white";
+        toastMsg.style.padding = "10px 20px";
+        toastMsg.style.borderRadius = "40px";
+        toastMsg.style.fontSize = "0.8rem";
+        toastMsg.style.zIndex = "999";
+        toastMsg.style.fontWeight = "500";
+        toastMsg.style.boxShadow = "0 4px 12px rgba(0,0,0,0.2)";
+        document.body.appendChild(toastMsg);
+        setTimeout(() => toastMsg.remove(), 2200);
+    }
+    
+    // initial charts creation weekly + pie
+    function initCharts() {
+        const ctxWeekly = document.getElementById('weeklyChart').getContext('2d');
+        const ctxPie = document.getElementById('statusPieChart').getContext('2d');
+        weeklyChart = new Chart(ctxWeekly, {
+            type: 'line',
+            data: {
+                labels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+                datasets: [{
+                    label: 'Sessions count',
+                    data: [0,0,0,0,0,0,0],
+                    borderColor: '#3b82f6',
+                    backgroundColor: 'rgba(59,130,246,0.05)',
+                    borderWidth: 3,
+                    pointBackgroundColor: '#1e40af',
+                    pointBorderColor: 'white',
+                    pointRadius: 5,
+                    pointHoverRadius: 7,
+                    tension: 0.3,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: { legend: { position: 'top' }, tooltip: { mode: 'index' } }
+            }
+        });
+        pieChart = new Chart(ctxPie, {
+            type: 'doughnut',
+            data: {
+                labels: ['Active sessions', 'Completed sessions'],
+                datasets: [{
+                    data: [0,0],
+                    backgroundColor: ['#3b82f6', '#10b981'],
+                    borderWidth: 0,
+                    hoverOffset: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                cutout: '55%',
+                plugins: { legend: { position: 'bottom' } }
+            }
+        });
+    }
+    
+    // update date display
+    function setLiveDate() {
+        const now = new Date();
+        const formatted = now.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+        document.getElementById("liveDate").innerHTML = formatted;
+    }
+    
+    // set auto-refresh every 30 seconds (like a live dashboard)
+    let autoInterval;
+    function startAutoRefresh() {
+        if(autoInterval) clearInterval(autoInterval);
+        autoInterval = setInterval(() => {
+            fullDataRefresh();   // refreshes sessions and all metrics
+        }, 30000);
+    }
+    
+    // Event listeners + initial load
+    document.addEventListener("DOMContentLoaded", () => {
+        setLiveDate();
+        initCharts();
+        // generate first session data
+        currentSessions = generateSessions();
+        updateDashboard();
+        startAutoRefresh();
+        
+        // manual refresh button
+        const refreshBtn = document.getElementById("refreshSessionBtn");
+        if(refreshBtn) {
+            refreshBtn.addEventListener("click", () => {
+                fullDataRefresh();
+            });
+        }
+        
+        // minor extra: trigger resize for canvas (optional)
+        window.addEventListener('resize', () => {
+            if(weeklyChart) weeklyChart.resize();
+            if(pieChart) pieChart.resize();
+        });
+    });
+    
+    // graceful cleanup not needed for demo
+</script>
+</body>
+</html>
+<%- include("Footer.ejs") %>

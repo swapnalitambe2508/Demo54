@@ -1,0 +1,83 @@
+<%- include("Navbar.ejs") %>
+
+<div class="container">
+    
+    <div class="row bg-white p-3 rounded mt-3">
+        <div class="col-md-12">
+            <h1 class="fw-bold">Project Section</h1>
+        </div>
+    </div>
+
+    <form action="/admin/save_project" method="post" enctype="multipart/form-data">
+        
+        <div class="row bg-white p-3 rounded mt-3">
+
+            <div class="col-md-6 mb-3">
+                <label class="fw-bold">Enter Title:</label>
+                <input class="form-control" type="text" name="title" placeholder="Enter Title">
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <label class="fw-bold">Upload Image:</label>
+                <input class="form-control" type="file" name="image">
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <label class="fw-bold">Enter Technology:</label>
+                <input class="form-control" type="text" name="technology" placeholder="Enter Technology">
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <label class="fw-bold">Enter Details:</label>
+                <textarea class="form-control" name="details" rows="3" placeholder="Enter Details"></textarea>
+            </div>
+
+            <div class="col-md-12 text-center">
+                <button class="btn btn-primary">Save Project</button>
+            </div>
+
+        </div>
+
+    </form>
+
+</div>
+
+<div class="container">
+    <div class="row bg-white p-3 mt-4 rounded shadow-sm">
+        <div class="col-md-12">
+            <h2 class="fw-bold">Project List</h2>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-md-12">
+            <table class="table table-bordered table-striped mt-3">
+                <tr>
+                    <th>Sr.No</th>
+                    <th>Title</th>
+                    <th>Technology</th>
+                    <th>Image</th>
+                    <th>Action</th>
+                </tr>
+                <% project.map(function(item,i){ %>
+
+                    <tr>
+                        <td><%= i+1 %></td>
+                        <td><%= item.title %></td>
+                        <td><%= item.technology %></td>
+                        <td>
+                            <img src="/<%= item.image %>" alt="<%= item.title %>" width="100">
+                        </td>
+                        <td>
+                            <!-- <a href="/admin/edit_project/<%=item.project_id%>" class="btn btn-primary">Edit</a>
+                            <a href="/admin/delete_project/<%=item.project_id%>" >Delete</a> -->
+                              <button class="btn btn-danger"><i class="fa-solid fa-trash"></i></button>
+                              <button class="btn btn-primary"><i class="fa-solid fa-pen-to-square"></i></button>
+                        </td>
+                    </tr>
+                <% }) %>
+            </table>
+        </div>
+    </div>
+</div>
+
+<%- include("Footer.ejs") %>

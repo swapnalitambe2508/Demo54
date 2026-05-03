@@ -1,0 +1,21 @@
+<%-include("Navbar.ejs")%>
+
+<div class="container">
+    <div class="row bg-white rounded p-4 mt-4">
+        <div class="col-md-12">
+            <h1>Edit Skill</h1>
+        </div>
+
+        <form action="/admin/update_skills" method="post">
+
+<input type="hidden" name="skills_id" value="<%=skill.skills_id%>">
+
+<input type="text" name="skills" value="<%=skill.skills%>">
+
+<button class="btn btn-primary">Update</button>
+
+</form>
+    </div>
+</div>
+
+<%-include("Footer.ejs")%>

@@ -1,0 +1,25 @@
+<%-include("Navbar.ejs")%>
+<form action="/admin/save_about" method="post">
+<div class="container">
+    <div class="row bg-white rounded p-3">
+        <div class="col-md-12">
+            <h1>About Section</h1>
+        </div>
+    </div>
+    <div class="row bg-white rounded p-3 mt-4">
+        <div class="col-md-6 fw-bold">
+            Enter Title:
+            <input class="form-control mt-2" type="text" name="title">
+        </div>
+        <div class="col-md-12 fw-bold">
+            Enter About Details:
+            <textarea class="from-control mt-2" name="details"></textarea>
+        </div>
+        <div class="cool-md-12 text-center mt-4 mb-4">
+            <button class="btn btn-primary" >Save About</button>
+        </div>
+    </div>
+</div>
+</form>
+<%-include("Footer.ejs")%>
+                      
